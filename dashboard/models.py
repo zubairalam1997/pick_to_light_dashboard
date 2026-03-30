@@ -19,6 +19,7 @@ class AsnSchedule(models.Model):
     color = models.CharField(max_length=50, blank=True, null=True)
     prod_date = models.DateTimeField(blank=True, null=True)
     trqr = models.CharField(max_length=50, blank=True, null=True)
+    byPass_status = models.BooleanField(default=False)
 
     
 class EslPart(models.Model):
@@ -94,6 +95,11 @@ class vc_n_asn(models.Model):
     schedule_date_time   = models.DateTimeField(max_length=100 , blank=True ,null=True)
     vcn = models.CharField(max_length=50, blank=True, null=True)
     asnn = models.CharField(max_length=100, blank=True, null=True)
+    status = models.IntegerField(default=0)
+    prod_date = models.DateField(max_length=100 , blank=True ,null=True)
+    seq_no = models.IntegerField(default=0)
+
+
 
 class trolley_data(models.Model):
     STATUS_CHOICES = (
@@ -105,3 +111,7 @@ class trolley_data(models.Model):
     asn_num = models.CharField(max_length=50, blank=True, null=True)
     color = models.CharField(max_length=50, blank=True, null=True)
     trolley_picking_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='completed')
+
+class buffer(models.Model):
+    id=models.BigAutoField(primary_key=True)
+    mac=models.CharField(max_length=50, blank=True, null=True)

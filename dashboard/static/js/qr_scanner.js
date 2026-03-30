@@ -80,7 +80,13 @@ function openCameraContainer(itemId, asnNumber, modelDescription) {
         }, 1000);
     });
 }
+function showLoader() {
+    document.getElementById("loader").style.display = "flex";
+}
 
+function hideLoader() {
+    document.getElementById("loader").style.display = "none";
+}
 function handleSubmit(manualQrCode) {
     if (manualQrCode && manualQrCode.trim() !== '') {
         qr_code = manualQrCode.trim();
@@ -97,6 +103,7 @@ function handleSubmit(manualQrCode) {
 }
 
 function sendDataToServer(data) {
+    showLoader();
     const xhr = $.ajax({
         url: '/getPayloadData/',  // URL to your Django view
         type: 'POST',
@@ -104,10 +111,15 @@ function sendDataToServer(data) {
             qr_data: data
         },
         success: function(response) {
+            hideLoader();
+            //Refresh the page after a sucessful response 
+            window.location.reload();
             console.log('Server response:', response);
         },
         error: function(xhr, status, error) {
+            hideLoader();
             console.error('Error:', error);
+            xhr.abort(); 
         }
     });
     console.log('Data:', data);

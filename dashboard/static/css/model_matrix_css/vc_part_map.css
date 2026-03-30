@@ -109,3 +109,40 @@ form{
 .h3-heading{
     margin-block-start: 0;
 }
+
+
+.search-bar {
+    margin-left: 3px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px; /* Space between the input and button */
+    margin-bottom: 20px; /* Space below the search bar */
+    width: 60%;
+}
+
+.search-bar input[type="text"] {
+     /* Adjust the width as per your need */
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.search-bar .srch-btn {
+    width: 100px;
+    padding: 10px 20px;
+    margin-top: 0px;
+    background-color: #4CAF50; /* Green background */
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.3s ease;
+}
+
+.search-bar .srch-btn:hover {
+    background-color: #45a049; /* Slightly darker green on hover */
+}
+

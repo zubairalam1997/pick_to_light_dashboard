@@ -9,7 +9,7 @@ urlpatterns=[
     path('kitting_in_process/', views.kitting_in_process , name ='kitting_in_process'),
     path('open_modal/', views.open_modal, name='open_modal'),
     path('render_modal/', views.render_modal, name='render_modal'),
-    path('enter-key', views.enter_key, name='enter_key'),
+    path('enter-key/', views.enter_key, name='enter_key'),
     path('completed_kittings/', views.completed_kittings, name='completed_kittings'),
     path('complete_asn/', views.kitting_config, name='kitting_config'),
     path('asn_input/', views.asn_input, name='asn_input'),
@@ -17,7 +17,7 @@ urlpatterns=[
     path('fetch-existing-vc-entries/', views.fetch_existing_vc_entries, name='fetch_existing_vc_entries'),
     path('update-vc/', views.update_vc, name='update_vc'),
      path('edit_vc/<int:id>/', views.edit_vc, name='edit_vc'),
-     path('add-esl-part/', views.add_esl_part, name='add_esl_part'),
+    path('add-esl-part/', views.add_esl_part, name='add_esl_part'),
     path('delete_vc/<str:part_no>/', views.delete_vc, name='delete_vc'),
      path('upload-excel/', views.upload_excel, name='upload_excel'),
     path('upload-esl-excel/', views.upload_esl_excel, name='upload_esl_excel'), 
@@ -33,5 +33,16 @@ urlpatterns=[
     path('add_esl_template/', views.add_esl_part_template, name='add_esl_part_template'),
     path('add_new_trolley/', views.add_new_trolley_template, name='add_new_trolley_template'),
     path('vc_model_mapping/', views.vc_model_mapping_template, name='vc_model_mapping_template'),
+    path("callback/", views.callback_view, name="callback"),
     path('Part_VC_Map_Data/', views.Part_VC_Map_Data, name='Part_VC_Map_Data'),
+    path("get_related_parts/", views.get_related_parts, name="get_related_parts"),
+    path('daily-jhh/', views.daily_jhh, name='daily_jhh'),
+    path("ledres/", views.led_health_response, name="ledres"),
+    path('update_vcdatabase/', views.update_vcdatabase, name='update_vcdatabase'),
+
+    # path('esl_update/', views.esl_update, name='esl_update'),
+    # Export all vc database 
+    path('download-vc-excel/', views.export_vcdatabase_excel, name='download_vc_excel'), 
+    # Export selective vcdatabase by vc_number 
+    path('download-vc-excel/<str:vc_number>/', views.export_vcdatabase_excel, name='download_vc_excel_single'),
 ]

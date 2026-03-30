@@ -4,6 +4,8 @@
 {% load static %}
 <head>
     <link rel="stylesheet" type="text/css" href="{% static 'css/model_matrix_css/vc_model_mapping.css' %}">
+    <meta name="csrf-token" content="{% csrf_token %}">
+
 </head>
 
 <div class="center">
@@ -12,6 +14,13 @@
         <div class="btn-list" style="display: flex;">
 
             <button type="button" onclick="addVCMasterEntry()">Add New Entry</button> 
+            <!-- Button to download all vc model matrix excel file  -->
+            <a href="{% url 'download_vc_excel' %}" 
+            class="btn btn-success"> 
+            <button class="sample-exl-btn"
+            style="background-color: #28a745;
+            margin-left: 10px;"
+             type="button">Download all VC Model matrix Excel</button></a>
             
             <!-- <span style="margin: auto;"><h3 style="padding-bottom: 4px;">OR</h3></span>
         <form id="uploadForm" method="post" action="{% url 'upload_excel' %}" enctype="multipart/form-data">
@@ -39,16 +48,38 @@
             </thead>
             <tbody id="vcMasterTableBody">
                 {% for vc_master in vc_masters %}
-                <tr data-id="{{ vc_master.id }}">
-                    <td>{{ vc_master.vcnumber }}</td>
+                <tr class="vc-row" data-id="{{ vc_master.id }}">
+                    <td class="vc-number" id="vcNumber">{{ vc_master.vcnumber }}</td>
                     <td>{{ vc_master.model }}</td>
                     <td class="action-buttons">
                         <a href="#" class="delete" style="    text-decoration: none;
                         padding: 5px 10px;
                         color: white;
                         background-color: #dc3545;
-                        border-radius: 5px;" onclick="deleteVCMasterEntry(this, {{ vc_master.id }})">Delete</a>
-                    </td>
+                        border-radius: 5px;" onclick="deleteVCMasterEntry(this, '{{ vc_master.id }}')">Delete</a>
+                        <a href="#" style="    text-decoration: none;
+                        padding: 5px 10px;
+                        color: white;
+                        background-color: #4b97fa;
+                        border-radius: 5px;" class="edit-button" 
+                        onclick="openModal('{{ vc_master.vcnumber }}')">
+                         Edit
+                     </a>
+                     <!-- Download Excel Button --> 
+                     <a href="{% url 'download_vc_excel_single' vc_master.vcnumber %}" 
+                     style="text-decoration: none;
+                     margin-left: 10px;
+                            padding: 5px 10px;
+                            color: white;
+                            background-color: #28a745;
+                            border-radius: 5px;">
+                     Download Model Matrix 
+                  </a>
+                      <!-- <a href="{% url 'download_vc_excel_single' vc_master.vcnumber %}" style="text-decoration: none; padding: 5px 10px;
+                      color: white; background-color: #28a745; border-radius: 5px;" 
+                      class="download-button" onclick="downloadVCExcel('{{ vc_master.vcnumber }}')">Download VC Database Excel</a>
+                    </td> -->
+
                 </tr>
                 {% endfor %}
             </tbody>
@@ -56,8 +87,166 @@
     </div>
     
 </div>
+<!-- Modal -->
+<div id="editModal" class="modal" style="display: none; height: 100%; ">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h3>Parts for VC: <span id="span-vc" > </span></h3>
+        <h3> <span id="all-parts" > </span></h3>
+        <h3> <span id="num-of-parts" > </span></h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>checkbox</th>
+                    <th>Part Number</th>
+                    <th>Part Description</th>
+                    <th>Tag Id</th>
+                    <th>QTY</th>
+                </tr>
+            </thead>
+            <tbody id="modalTableBody">
+               
+                
+                <!-- Parts will be dynamically loaded here -->
+                <button id="updateButton" style="margin-top: 10px; background-color: #007bff; color: white; border-radius: 5px;">
+                    Update
+                </button>
+                
+ 
+            </tbody>
+        </table>
+    </div>
+</div>
+
 <script>
+
+document.querySelectorAll('.vc-row').forEach(row => {
+    row.addEventListener('click', function () {
+        const vcNumber = row.querySelector('.vc-number').innerText;
+        console.log('Clicked VC number:', vcNumber);
+
+        const formData = new FormData();
+        formData.append('vc_number', vcNumber);
+
+        fetch('/get_related_parts/', {
+            method: 'POST',
+            body: formData
+        })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Backend response:', data);
+                const modalTableBody = document.getElementById("modalTableBody");
+            modalTableBody.innerHTML = "";
+           
+            const num_of_parts = data.parts.length;
+    console.log("num_parts:", num_of_parts);
+
+    const total_parts = document.getElementById("num-of-parts");
+    const all_parts = document.getElementById("all-parts");
+    all_parts.innerText = `All Parts in this Kitting : ${num_of_parts}`;
     
+
+            let selectedCount = 0;
+
+            data.parts.forEach(part => {
+                if (part.selected) {
+            selectedCount++; // Count selected parts
+        }
+
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td><input type="checkbox" value="${part.id}" ${part.selected ? "checked" : ""} data-checked="${part.selected ? "true" : "false"}"> ></td>
+                    <td>${part.partno}</td>
+                    <td>${part.part_desc}</td>
+                    <td>${part.tagid || "N/A"}</td>
+                    <td>${part.quantity}</td>`;
+                modalTableBody.appendChild(row);
+            });
+            total_parts.innerText = `Total Parts Attached to this VC : ${selectedCount}`;
+            })
+            .catch(error => console.error('Error sending VC number:', error));
+    });
+});
+
+
+
+
+
+function closeModal() {
+    document.getElementById("editModal").style.display = "none";
+}
+
+let vcNo;
+function openModal(vc) {
+    const modal = document.getElementById("editModal");
+    modal.style.display = "flex";
+    vcNo= vc;
+    span_tag = document.getElementById("span-vc");
+    span_tag.innerText = vcNo
+   
+    console.log("clicked vcNo",vcNo )
+}
+
+
+document.getElementById("updateButton").addEventListener("click", function () {
+    const checkedEntries = [];
+    const uncheckedEntries = [];
+    const allEntries = [];
+
+    // Iterate through all checkboxes
+    document.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+         // VC Number from modal header
+        allEntries.push(checkbox);
+        
+        console.log('vc',vcNo)
+        const partNo = checkbox.closest("tr").querySelector("td:nth-child(2)").textContent; // Part Number
+        const qty = checkbox.closest("tr").querySelector("td:nth-child(5)").textContent;
+        const partDescp = checkbox.closest("tr").querySelector("td:nth-child(3)").textContent;
+
+        // Add every row to allEntries 
+        allEntries.push({ vc_no: vcNo, part_no: partNo, part_desc: partDescp, quantity: qty, selected: checkbox.checked // true/false 
+        });
+
+        if (checkbox.checked && checkbox.dataset.checked === "false") {
+            // Checkbox was unchecked before, now it's checked
+            checkedEntries.push({ vc_no: vcNo, part_no: partNo,part_desc:partDescp, quantity:qty });
+        } else if (!checkbox.checked && checkbox.dataset.checked === "true") {
+            // Checkbox was checked before, now it's unchecked
+            uncheckedEntries.push({ vc_no: vcNo, part_no: partNo });
+        }
+    });
+    console.log(allEntries);
+
+    // Send the data to the backend
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+
+    fetch("/update_vcdatabase/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify({ checked: checkedEntries, unchecked: uncheckedEntries, allList: allEntries }),
+    })
+        .then((response) => response.json())
+        .then((data) => {
+            if (data.success) {
+                alert("Database updated successfully!");
+                // Update the `data-checked` attribute for all checkboxes
+                document.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+                    checkbox.dataset.checked = checkbox.checked.toString();
+                });
+                closeModal();
+            } else {
+                alert("Failed to update database: " + data.message);
+            }
+        })
+        .catch((error) => {
+            console.error("Error:", error);
+            alert("An error occurred while updating the database.");
+        });
+});
+
 
     function deleteVCMasterEntry(element, id) {
         var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -194,3 +383,7 @@ function cancelAddVCMasterEntry(button) {
 </script>
 
 {% endblock %}
+
+
+
+

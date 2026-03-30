@@ -15,6 +15,7 @@
             <th class="table-header">Start Time</th>
             <th class="table-header">End Time</th>
             <th class="table-header">Indicator</th>
+            <th class="table-header">BY Pass status</th>
         </tr>
     </thead>
     <tbody id="data-body">
@@ -44,6 +45,7 @@
                 <span class="color-dot blink" style="background-color: black"></span>
                 {% endif %}
             </td>
+            <td class="table-cell">{{ entry.byPass_status }}</td>
         </tr>
         {% endfor %}
     </tbody>
@@ -55,8 +57,9 @@
     {% include 'modal.html' %}
 </div>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="{% static 'js/jquery-3.7.1.js' %}"></script>
+<script src="{% static 'js/jsQR.min.js' %}"></script>
+
 <script src="{% static 'js/qr_scanner.js' %}"></script>
 <script>
 document.querySelectorAll('.table-row').forEach(row => {

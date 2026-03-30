@@ -7,7 +7,9 @@
     <table class="modal-table">
         <thead class="t-heading" style="display: none;">
             <tr class="head-row">
+                <th class="table-header">S.No</th>
                 <th class="table-header">Part Number</th>
+                <th class="table-header">mac Id</th>
                 <th class="table-header">Part Description</th>
                 <th class="table-header">Quantity</th>
                 <th class="table-header">Status</th>
@@ -18,11 +20,13 @@
            <tr class="table-row" style="{% if item.status == 'pending' %} background-color: rgba(244, 94, 94, 0.4); {% elif item.status == 'completed' %} background-color: rgba(48, 141, 241, 0.4); {% endif %}">
 
                 <!-- <tr class="table-row" data-item-id="{{ entry.id }}" onclick="opencamera(z)" > -->
-                
+                    <td class="table-cell ">{{ forloop.counter }}</td>
                 <td class="table-cell ">{{ item.partno }}</td>
+                <td class="table-cell">{{ item.tagid }}</td>
                 <td class="table-cell">{{ item.partdesc }}</td>
                 <td class="table-cell">{{ item.qty }}</td>
                 <td class="table-cell">{{ item.status }}</td>
+                
             </tr>
             {% endfor %}
             <!-- Data of clicked row will be dynamically loaded here -->

@@ -48,6 +48,7 @@ AUTHENTICATION_BACKENDS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -76,8 +77,20 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'kitting_dash.wsgi.application'
+# Celery settings
+CELERY_BROKER_URL = 'redis://localhost:6380/0'
+CELERY_RESULT_BACKEND = 'redis://localhost:6380/0'
 
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+
+
+
+ASGI_APPLICATION = 'kitting_dash.asgi.application'
+
+
+# WSGI_APPLICATION = 'kitting_dash.wsgi.application'
 
 # Database
 # settings.py
@@ -90,20 +103,13 @@ WSGI_APPLICATION = 'kitting_dash.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'kitting_dash_db',
+        'NAME': 'kitting_db',
         'USER': 'postgres',
-        'PASSWORD': 'Ansari@91',
+        'PASSWORD': 'Nexage@2019',
         'HOST': 'localhost',   # Set to your PostgreSQL server's host
         'PORT': '5432',        
     },
-    'vc_asn': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'vc_and_asn',
-        'USER': 'postgres',
-        'PASSWORD': 'Ansari@91',
-        'HOST': 'localhost',   # Set to your PostgreSQL server's host
-        'PORT': '5432',        
-    },
+ 
     
 }
 
@@ -141,13 +147,32 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+
 
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [os.path.join(BASE_DIR, 'dashboard/static')]
+STATICFILES_DIRS = [os.path.join(BASE_DIR, 'dashboard', 'static')]
+# STATICFILES_DIRS = [os.path.join(BASE_DIR, 'dashboard\static')]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+
+
+
+# CHANNEL_LAYERS = {
+#     "default": {
+#         "BACKEND": "channels_redis.core.RedisChannelLayer",
+#         "CONFIG": {
+#             "hosts": [("192.168.1.198", 6380)],  # 👈 Use your custom Redis port here
+#         },
+#     },
+# }
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer"
+    }
+}
 

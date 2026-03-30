@@ -30,6 +30,17 @@ html, body {
     border-radius: 4px;
     margin-bottom: 20px;
 }
+.download-btn {
+    background-color: rgb(5, 170, 5);
+    color: white;
+    padding: 10px 20px;
+    margin: 10px 0;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    font-size: large;
+    border-radius: 4px;
+}
 
 
 .container button:hover {
@@ -84,4 +95,57 @@ input[type="file"] {
     width: 100%; /* Full width */
     box-sizing: border-box; /* Ensure padding does not exceed the width */
     margin-top: 10px; /* Add some space above the input */
+}
+.modal {
+    display: none; /* Hidden by default */
+    position: fixed; /* Stay in place */
+    z-index: 1000; /* Sit on top of other elements */
+    left: 0;
+    top: 0;
+    width: 100%; /* Full width */
+    height: 100%; /* Full height */
+    background-color: rgba(0, 0, 0, 0.5); /* Black background with opacity */
+    overflow: scroll; /* Prevent scroll */
+    justify-content: center; /* Horizontally center */
+    align-items: center; /* Vertically center */
+}
+
+/* Modal content */
+.modal-content {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    width: 90%; /* Set the desired width */
+    max-width: 800px; /* Optional: restrict max width */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    animation: fadeIn 0.3s ease-in-out;
+    height: 80%;
+    overflow-y: scroll;
+}
+
+/* Close button */
+.modal-content .close {
+    float: right;
+    font-size: 24px;
+    font-weight: bold;
+    color: #aaa;
+    cursor: pointer;
+}
+
+.modal-content .close:hover,
+.modal-content .close:focus {
+    color: #000;
+    text-decoration: none;
+}
+
+/* Fade-in animation */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }

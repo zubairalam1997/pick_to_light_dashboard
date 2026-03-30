@@ -1,26 +1,120 @@
-{%load static%}
-
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Model Matrix</title>
     <link rel="stylesheet" href="{% static 'css/model_matrix_css/base_model_matrix.css' %}">
 </head>
 <body>
-    <div class="model_matrix_head">
+    <nav class="model_matrix_head">
         <ul>
-            <a href="{% url 'picking_plan'%}">  <li class="mode_matrix-item">Home</li></a>
-            <a href="{% url 'Part_VC_Map_Data' %}"><li class="mode_matrix-item{% if request.path == 'Part_VC_Map_Data/' %} active{% endif %}"> Map Part to VCs  </li></a>
-            <a href="{% url 'add_esl_part_template'%}">  <li class="mode_matrix-item">Add New Part</li></a>
-            <a href="{% url 'add_new_trolley_template'%}"><li class="mode_matrix-item">Add Trolley Esl </li></a>
-            <a href="{% url 'vc_model_mapping_template'%}"><li class="mode_matrix-item">Map VC to Model</li></a>
+            <a href="{% url 'picking_plan' %}">
+                <li class="mode_matrix-item {% if request.resolver_match.url_name == 'picking_plan' %}active{% endif %}">Home</li>
+            </a>
             
+            <a href="{% url 'Part_VC_Map_Data' %}">
+                <li class="mode_matrix-item {% if request.resolver_match.url_name == 'Part_VC_Map_Data' %}active{% endif %}">Map Part to VCs</li>
+            </a>
             
+            <a href="{% url 'add_esl_part_template' %}">
+                <li class="mode_matrix-item {% if request.resolver_match.url_name == 'add_esl_part_template' %}active{% endif %}">Add New Part</li>
+            </a>
+            
+            <a href="{% url 'add_new_trolley_template' %}">
+                <li class="mode_matrix-item {% if request.resolver_match.url_name == 'add_new_trolley_template' %}active{% endif %}">Add Trolley ESL</li>
+            </a>
+            
+            <a href="{% url 'vc_model_mapping_template' %}">
+                <li class="mode_matrix-item {% if request.resolver_match.url_name == 'vc_model_mapping_template' %}active{% endif %}">Map VC to Model</li>
+            </a>
         </ul>
-    </div>
-    {% block content %}
-    {% endblock %}
+    </nav>
+
+    <main class="content-container" style="padding: 20px;">
+        {% block content %}
+        {% endblock %}
+    </main>
+    <style>
+        :root {
+    --primary-color: #4f46e5; /* Indigo */
+    --bg-dark: #1e293b;      /* Slate 800 */
+    --text-light: #f8fafc;
+    --text-muted: #94a3b8;
+    --hover-bg: #334155;
+    --transition: all 0.3s ease;
+}
+
+body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.model_matrix_head {
+    background-color: var(--bg-dark);
+    padding: 0 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.model_matrix_head ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 64px; /* Standard nav height */
+}
+
+/* Link Styling */
+.model_matrix_head a {
+    text-decoration: none;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: var(--transition);
+}
+
+.mode_matrix-item {
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    transition: var(--transition);
+}
+
+/* Hover Effects */
+.model_matrix_head a:hover .mode_matrix-item {
+    background-color: var(--hover-bg);
+    color: var(--text-light);
+}
+
+/* Active State */
+.mode_matrix-item.active {
+    background-color: var(--primary-color);
+    color: white !important;
+}
+
+/* Responsive: Stack on mobile */
+@media (max-width: 768px) {
+    .model_matrix_head ul {
+        flex-direction: column;
+        height: auto;
+        padding: 1rem 0;
+    }
+    .model_matrix_head a {
+        width: 100%;
+    }
+}
+    </style>
 </body>
+<script>
+document.querySelectorAll('.list-item').forEach(item => {
+    item.addEventListener('click', function () {
+        const link = this.querySelector('a');
+        if (link) {
+            window.location.href = link.href;
+        }
+    });
+});
+</script>
 </html>

@@ -82,6 +82,7 @@
 
 .table-row {
     cursor: pointer;
+    background-color: greenyellow;
 }
 .table-row:nth-child(odd) .color-dot {
     animation: blinkOdd 2s linear infinite;

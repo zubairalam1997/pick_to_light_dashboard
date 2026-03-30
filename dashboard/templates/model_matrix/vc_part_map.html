@@ -3,7 +3,7 @@
 {% block content %}
 {%load static%}
 
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -13,27 +13,46 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-</head>
-<body>
+</head> -->
+<link rel="stylesheet" href="{% static 'css/model_matrix_css/vc_part_map.css' %}">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet">
+
+<!-- <body> -->
     <h2>Upload Excel to Map Part number with VC</h2>
     <form id="uploadForm" method="post" action="{% url 'upload_excel' %}" enctype="multipart/form-data">
         {% csrf_token %}
-        <input type="file" name="excel_file" accept=".xlsx, .xls">
+        <input type="file" id="excelInput" name="excel_file" accept=".xlsx, .xls">
         <button type="button" class="upload-excel-btn" onclick="uploadFile()">Click to Upload Excel</button>
         <a href="{% static 'excel_files/sample.xlsx' %}" download>
         <button class="sample-exl-btn" type="button">Download Sample .XLSX</button>
     </a>
     </form>
+
     <h3 class="h3-heading">OR</h3>
     <h2>Click Edit to map part number with VC</h2>
+        <!-- Add this button where you want it, for example below your upload form -->
+<button type="button" class="daily-jhh-btn" onclick="callDailyJhh()"> Daily JHH</button>
+
+     <!-- Add the search form here -->
+     <form method="GET" action="">
+        <div class="search-bar">
+         <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Search by Part No or Description...">
+         <button type="submit" class="srch-btn">Search</button>
+        </div>
+     </form>
+ 
+ 
     <table>
         <thead>
             <tr>
                 <th>Sno.</th>
                 <th>Part No</th>
+                
                 <th>Part Description</th>
                 <th>Quantity</th>
+                <th>MAC Id</th>
                 <th>Part and VC Mapping</th>
+                <th>Led health status</th>
             </tr>
         </thead>
         <tbody>
@@ -41,11 +60,16 @@
             <tr>
                 <td>{{ forloop.counter }}</td>
                 <td>{{ vc.partno }}</td>
+                
                 <td>{{ vc.part_desc }}</td>
                 <td>{{ vc.quantity }}</td>
+                <td>{{ vc.tagid }}</td>
                 <td class="action-buttons">
                     <a href="#" class="edit-button" data-id="{{ vc.id }}">Edit</a>
                     <a href="#" class="delete" data-partno="{{ vc.partno }}" onclick="deleteRow(this)">Delete</a>
+                </td>
+                <td id="status-{{ vc.tagid }}">
+                    {{ vc.led_status|default:"unknown" }}
                 </td>
             </tr>
             {% endfor %}
@@ -91,7 +115,11 @@
             </form>
         </div>
     </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
     <script>
+        
         var modal = document.getElementById("myModal");
         var vcMasterModal = document.getElementById("vcMasterModal");
         var closeButtons = document.getElementsByClassName('close');
@@ -168,13 +196,80 @@
                 });
             }
         }
+
+        
         function openVCMasterModal() {
             vcMasterModal.style.display = "block";
         }
         function closeVCMasterModal() {
             vcMasterModal.style.display = "none";
         }
-    </script>
-</body>
-</html>
+
+        function uploadFile() {
+    var formData = new FormData(document.getElementById('uploadForm'));
+    var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    fetch('{% url "upload_excel" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('File uploaded successfully.');
+        } else {
+            alert('File upload failed: ' + data.message);
+        }
+        // Clear the file input after the upload is complete
+        document.getElementById('excelInput').value = "";
+    })
+    .catch(error => {
+        alert('An error occurred: ' + error);
+        // Clear the file input in case of an error as well
+        document.getElementById('excelInput').value = "";
+    });
+}
+
+function callDailyJhh() {
+    fetch("{% url 'daily_jhh' %}", {
+        method: "POST",
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+        } else {
+            alert("Failed: " + data.message);
+        }
+    })
+    .catch(error => {
+        alert("Error: " + error);
+    });
+}
+const ws = new WebSocket('ws://' + window.location.host + '/ws/led-status/');
+
+ws.onmessage = function(event) {
+    const data = JSON.parse(event.data);
+    // data.mac is the MAC address, data.result is the status (true/false)
+    const cell = document.getElementById('status-' + data.mac);
+    if (cell) {
+        if (data.result === null || data.result === undefined) {
+            cell.textContent = "unknown";
+            cell.style.color = "gray";
+        } else {
+            cell.textContent = data.result ? "True" : "False";
+            cell.style.color = data.result ? "green" : "red";
+        }
+    }
+};
+ </script>
+<!-- </body>
+</html> -->
 {% endblock %}
