@@ -111,8 +111,8 @@ def picking_plan(request):
     # Annotate vc_n_asn with the model from VcMaster and exclude `posted_vc`
     vc_n_asn_data = (
         vc_n_asn.objects.order_by('-schedule_date_time')
-        .exclude(status=1)  # Exclude based on `posted_vc` directly on the queryset
-        .annotate(model=Subquery(vc_master_subquery))
+        .exclude(status=1)  
+        .annotate(model=Subquery(vc_master_subquery))[:75]
     )
 
     # Transform data for the frontend
@@ -122,7 +122,8 @@ def picking_plan(request):
             'asn_number': entry.asnn,
             'model': entry.model or 'No matching model found',
             'plan_date': entry.schedule_date_time.date(),
-            'schedule_time': entry.schedule_date_time.strftime('%Y-%m-%d %H:%M:%S.%f') 
+            'schedule_time': entry.schedule_date_time.strftime('%Y-%m-%d %H:%M:%S.%f'),
+            'status':entry.status
 
            # 'schedule_time': datetime.strftime(entry.schedule_date_time, '%c'),
         }
@@ -536,39 +537,112 @@ def create_worktable_entries(data_list, asn_number, vc_color):
 
     
 
+# def kitting_in_process(request):
+#     try:
+#         # Subquery to check if there are any entries with pending status for the same ASN number
+#         pending_subquery = WorkTable.objects.filter(
+#             asn=OuterRef('asn'), status='pending'
+#         ).order_by('-stdatetime')
+#         #pending_subquery = Subquery(pending_subqueries.values('partno')[:1])
+
+#         # Annotate each ASN number with a flag indicating if any entry has a pending status
+#         completed_work_table = WorkTable.objects.annotate(
+#             any_pending=Exists(pending_subquery)
+#         )
+
+#         # Filter to get only those ASN numbers where all entries are completed and none has a pending status
+#         filtered_work_table = completed_work_table.values('asn').annotate(
+#             completed_count=Count('id', filter=Q(status='completed')),
+#         ).filter(
+#             completed_count=Count('id'),
+#             any_pending=False,
+#         )
+
+#         # Get the distinct ASN numbers from the filtered queryset
+#         completed_asn_values = [item['asn'] for item in filtered_work_table]
+
+#         # Filter AsnSchedule objects based on the completed ASN numbers
+#         kitting_in_process_data = AsnSchedule.objects.exclude(asn_no__in=completed_asn_values).distinct('asn_no')
+
+#         return render(request, 'kitting_in_process.html', {'kitting_in_process_data': kitting_in_process_data})
+
+#     except AsnSchedule.DoesNotExist:
+#         return render(request, 'kitting_in_process.html', {'kitting_in_process_data': None})
+
+from django.db.models import OuterRef, Exists, Count, Q, F, Subquery
+from django.shortcuts import render
+from django.utils import timezone
+
 def kitting_in_process(request):
     try:
-        # Subquery to check if there are any entries with pending status for the same ASN number
+        # -------------------------------
+        # STEP 1: Identify completed ASNs from WorkTable
+        # -------------------------------
+        completed_work_table = WorkTable.objects.values('asn').annotate(
+            total_count=Count('id'),
+            completed_count=Count('id', filter=Q(status='completed'))
+        ).filter(
+            total_count=F('completed_count')  # all rows completed
+        )
+
+        completed_asn_subquery = completed_work_table.values('asn')
+
+        # -------------------------------
+        # STEP 2: Update AsnSchedule automatically
+        # -------------------------------
+        AsnSchedule.objects.filter(
+            asn_no__in=Subquery(completed_asn_subquery)
+        ).exclude(
+            selection_status='completed'
+        ).update(
+            selection_status='completed',
+            end_time=timezone.now()
+        )
+
+        # -------------------------------
+        # STEP 3: Subquery for pending detection
+        # -------------------------------
         pending_subquery = WorkTable.objects.filter(
             asn=OuterRef('asn'), status='pending'
-        ).order_by('-stdatetime')
-        #pending_subquery = Subquery(pending_subqueries.values('partno')[:1])
+        )
 
-        # Annotate each ASN number with a flag indicating if any entry has a pending status
+        # -------------------------------
+        # STEP 4: Identify completed WorkTable ASNs (strict)
+        # -------------------------------
         completed_work_table = WorkTable.objects.annotate(
             any_pending=Exists(pending_subquery)
-        )
-
-        # Filter to get only those ASN numbers where all entries are completed and none has a pending status
-        filtered_work_table = completed_work_table.values('asn').annotate(
-            completed_count=Count('id', filter=Q(status='completed')),
+        ).values('asn').annotate(
+            total_count=Count('id'),
+            completed_count=Count('id', filter=Q(status='completed'))
         ).filter(
-            completed_count=Count('id'),
-            any_pending=False,
+            total_count=F('completed_count'),
+            any_pending=False
         )
 
-        # Get the distinct ASN numbers from the filtered queryset
-        completed_asn_values = [item['asn'] for item in filtered_work_table]
+        completed_asn_subquery = completed_work_table.values('asn')
 
-        # Filter AsnSchedule objects based on the completed ASN numbers
-        kitting_in_process_data = AsnSchedule.objects.exclude(asn_no__in=completed_asn_values).distinct('asn_no')
+        # -------------------------------
+        # STEP 5: Get only IN-PROCESS ASNs
+        # -------------------------------
+        kitting_in_process_data = AsnSchedule.objects.filter(
+            (
+                Q(asn_no__in=Subquery(completed_asn_subquery)) &
+                ~Q(selection_status='completed')
+            ) |
+            ~Q(asn_no__in=Subquery(completed_asn_subquery))
+        ).order_by('asn_no', '-start_time').distinct('asn_no')
 
-        return render(request, 'kitting_in_process.html', {'kitting_in_process_data': kitting_in_process_data})
+        # -------------------------------
+        # STEP 6: Render
+        # -------------------------------
+        return render(request, 'kitting_in_process.html', {
+            'kitting_in_process_data': kitting_in_process_data
+        })
 
     except AsnSchedule.DoesNotExist:
-        return render(request, 'kitting_in_process.html', {'kitting_in_process_data': None})
-
-
+        return render(request, 'kitting_in_process.html', {
+            'kitting_in_process_data': None
+        })
 @csrf_exempt
 def open_modal(request):
     if request.method == 'POST':
@@ -746,6 +820,7 @@ def completed_kittings(request):
 
 @require_POST
 @csrf_exempt
+@transaction.atomic
 def kitting_config(request):
     try:
         data = json.loads(request.body)
@@ -756,7 +831,11 @@ def kitting_config(request):
         # asn_schedule = AsnSchedule.objects.filter(asn_no=asn_number).first()
 
         # Modified to get the ASN with latest start_time:
-        asn_schedule = AsnSchedule.objects.filter(asn_no=asn_number).order_by('-start_time').first()
+        #asn_schedule = AsnSchedule.objects.filter(asn_no=asn_number).order_by('-start_time').first()
+        asn_schedule = AsnSchedule.objects.select_for_update().filter(
+        asn_no=asn_number
+        ).exclude(selection_status='completed')\
+        .order_by('-start_time').first()
         if not asn_schedule:
             logger.error(f"ASN not found try again: {asn_number}")
             return JsonResponse({'message': 'ASN not found'}, status=404)
